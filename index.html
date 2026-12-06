@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ApexForge | 3D Printed Creations</title>
+<style>
+:root {
+  --orange:#ff762e;
+  --bg:#101113;
+  --panel:#1b1d20;
+  --muted:#a7a9ad;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:white;
+  font-family:Arial,sans-serif;
+}
+header {
+  padding:22px 7%;
+  background:#191b1e;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid #303236;
+}
+.logo {font-size:25px;font-weight:900;letter-spacing:2px}
+.logo span {color:var(--orange)}
+button {
+  cursor:pointer;
+  border:0;
+  border-radius:6px;
+  padding:12px 17px;
+  font-weight:bold;
+}
+.admin {background:#303236;color:white}
+.hero {
+  padding:90px 8%;
+  text-align:center;
+  background:linear-gradient(120deg,#191b1e,#29221e);
+}
+.hero h1 {font-size:clamp(38px,7vw,70px);margin:0}
+.hero h1 span {color:var(--orange)}
+.hero p {color:#c2c3c5;font-size:18px;line-height:1.6}
+.cta {background:var(--orange);color:#171717;margin-top:18px}
+main {max-width:1200px;margin:auto;padding:45px 22px}
+.section-title {font-size:30px;margin-bottom:8px}
+.subtitle {color:var(--muted);margin-bottom:28px}
+.products {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:22px;
+}
+.card {
+  background:var(--panel);
+  border:1px solid #303236;
+  border-radius:12px;
+  overflow:hidden;
+}
+.card img {
+  width:100%;
+  height:220px;
+  object-fit:cover;
+  background:#282a2d;
+}
+.info {padding:18px}
+.info h3 {margin:0 0 9px;font-size:20px}
+.info p {color:var(--muted);min-height:35px;line-height:1.4}
+.price {color:var(--orange);font-size:22px;font-weight:bold}
+.order {
+  display:block;
+  text-align:center;
+  background:var(--orange);
+  color:#151515;
+  padding:13px;
+  text-decoration:none;
+  font-weight:bold;
+  border-radius:6px;
+  margin-top:15px;
+}
+.actions {display:flex;gap:8px;margin-top:10px}
+.actions button {flex:1;background:#34373b;color:white}
+.hidden {display:none!important}
+#adminPanel {
+  background:#202327;
+  padding:22px;
+  border:1px solid var(--orange);
+  border-radius:10px;
+  margin-bottom:30px;
+}
+#adminPanel button {background:var(--orange);color:#111}
+input,textarea {
+  width:100%;
+  padding:12px;
+  margin:7px 0 14px;
+  border-radius:6px;
+  border:1px solid #444;
+  background:#111315;
+  color:white;
+}
+label {font-size:13px;color:#ccc}
+footer {
+  text-align:center;
+  padding:35px;
+  color:#999;
+  border-top:1px solid #303236;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">APEX<span>FORGE</span></div>
+  <button class="admin" onclick="toggleAdmin()">Admin Login</button>
+</header>
+
+<section class="hero">
+  <h1>BUILT DIFFERENT.<br><span>PRINTED TO PERFECTION.</span></h1>
+  <p>Unique 3D prints. Custom creations. Quality made one layer at a time.</p>
+  <button class="cta" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">
+    EXPLORE THE SHOP
+  </button>
+</section>
+
+<main id="shop">
+  <div id="adminPanel" class="hidden">
+    <h2>Product Manager</h2>
+    <p>Manage your ApexForge products.</p>
+    <button onclick="openEditor()">+ Add New Product</button>
+    <p style="font-size:12px;color:#bbb">
+      Changes are saved in this browser. Connect shared storage before using this
+      dashboard to manage your live store across devices.
+    </p>
+  </div>
+
+  <h2 class="section-title">OUR PRODUCTS</h2>
+  <p class="subtitle">Find your next favorite 3D printed creation.</p>
+  <div class="products" id="products"></div>
+</main>
+
+<footer>
+  <div class="logo">APEX<span>FORGE</span></div>
+  <p>Made with precision. Printed with passion.</p>
+  © 2026 ApexForge. All rights reserved.
+</footer>
+
+<script>
+const ORDER_URL =
+"https://docs.google.com/forms/d/e/1FAIpQLSeVsexGHEDebKgqorXwl__hb1CN1sjE6gDHsVyFLXLrzYJYTw/viewform?usp=sharing";
+
+const starterProducts = [
+  {
+    id:1,
+    name:"Articulated Dragon",
+    price:24.99,
+    description:"A flexible 3D printed dragon.",
+    image:"https://placehold.co/600x450/252525/ff762e?text=Your+Dragon+Photo"
+  },
+  {
+    id:2,
+    name:"Desk Organizer",
+    price:19.99,
+    description:"Keep your desk neat and organized.",
+    image:"https://placehold.co/600x450/252525/ff762e?text=Your+Organizer+Photo"
+  },
+  {
+    id:3,
+    name:"Custom Creation",
+    price:29.99,
+    description:"Unique designs made with precision.",
+    image:"https://placehold.co/600x450/252525/ff762e?text=Your+Custom+Print"
+  }
+];
+
+let products = JSON.parse(localStorage.getItem("apexforge_products")) || starterProducts;
+let adminMode = false;
+
+function save() {
+  localStorage.setItem("apexforge_products",JSON.stringify(products));
+  render();
+}
+
+function render() {
+  const container=document.getElementById("products");
+  container.innerHTML="";
+
+  products.forEach(p=>{
+    const card=document.createElement("div");
+    card.className="card";
+
+    const img=document.createElement("img");
+    img.src=p.image;
+    img.alt=p.name;
+    img.onerror=()=>img.src="https://placehold.co/600x450/252525/ff762e?text=ApexForge";
+
+    const info=document.createElement("div");
+    info.className="info";
+
+    const name=document.createElement("h3");
+    name.textContent=p.name;
+
+    const desc=document.createElement("p");
+    desc.textContent=p.description;
+
+    const price=document.createElement("div");
+    price.className="price";
+    price.textContent="$"+Number(p.price).toFixed(2);
+
+    const order=document.createElement("a");
+    order.className="order";
+    order.href=ORDER_URL;
+    order.target="_blank";
+    order.rel="noopener";
+    order.textContent="ORDER NOW";
+
+    info.append(name,desc,price,order);
+
+    if(adminMode) {
+      const actions=document.createElement("div");
+      actions.className="actions";
+
+      const edit=document.createElement("button");
+      edit.textContent="Edit";
+      edit.onclick=()=>openEditor(p.id);
+
+      const del=document.createElement("button");
+      del.textContent="Delete";
+      del.onclick=()=>{
+        if(confirm("Delete "+p.name+"?")) {
+          products=products.filter(x=>x.id!==p.id);
+          save();
+        }
+      };
+
+      actions.append(edit,del);
+      info.append(actions);
+    }
+
+    card.append(img,info);
+    container.append(card);
+  });
+}
+
+function toggleAdmin() {
+  if(!adminMode) {
+    const password=prompt("Enter admin password:");
+    if(password!=="Forge2026!") {
+      alert("Incorrect password.");
+      return;
+    }
+  }
+  adminMode=!adminMode;
+  document.getElementById("adminPanel").classList.toggle("hidden",!adminMode);
+  document.querySelector(".admin").textContent=adminMode?"Exit Admin":"Admin Login";
+  render();
+}
+
+function openEditor(id) {
+  const old=products.find(p=>p.id===id);
+  const name=prompt("Product name:",old?.name||"");
+  if(name===null || !name.trim()) return;
+
+  const price=prompt("Product price:",old?.price||"");
+  if(price===null || price.trim()==="" || !Number.isFinite(Number(price)) || Number(price)<0) {
+    alert("Please enter a valid price.");
+    return;
+  }
+
+  const description=prompt("Product description:",old?.description||"");
+  if(description===null) return;
+
+  const image=prompt("Photo URL (leave blank to keep current photo):",old?.image||"");
+  if(image===null) return;
+
+  if(old) {
+    old.name=name.trim();
+    old.price=Number(price);
+    old.description=description;
+    if(image.trim()) old.image=image.trim();
+  } else {
+    products.push({
+      id:Date.now(),
+      name:name.trim(),
+      price:Number(price),
+      description,
+      image:image.trim() || "https://placehold.co/600x450/252525/ff762e?text=ApexForge"
+    });
+  }
+  save();
+}
+
+render();
+</script>
+</body>
+</html>
